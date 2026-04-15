@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a2540">
+<title>Historia Clínica Domiciliaria</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0a2540;--navy-mid:#1a3a5c;--navy-light:#2d5a8e;--teal:#00b4a6;--teal-dim:#007f75;--bg:#f0f4f8;--surface:#ffffff;--surface2:#f7f9fc;--border:#d1dce8;--text:#0a2540;--text-muted:#5a7a9a;--text-light:#8aa0b8;--red:#e5463a;--green:#16a34a;--amber:#d97706;--radius:10px;--shadow:0 2px 12px rgba(10,37,64,.08);--shadow-lg:0 8px 32px rgba(10,37,64,.15)}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.5}
+.app-header{background:var(--navy);color:white;padding:0 16px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.25)}
+.app-header h1{font-size:15px;font-weight:600}
+.header-sub{font-size:10px;opacity:.55;margin-top:1px}
+.header-actions{display:flex;gap:6px;align-items:center}
+.tabs{background:var(--navy-mid);display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px;gap:2px}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{flex-shrink:0;padding:9px 13px;font-size:12px;font-weight:500;color:rgba(255,255,255,.5);border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;font-family:inherit}
+.tab-btn.active{color:var(--teal);border-bottom-color:var(--teal)}
+.tab-btn:hover:not(.active){color:rgba(255,255,255,.8)}
+.main{padding:14px;max-width:880px;margin:0 auto}
+.section{display:none}
+.section.active{display:block}
+.patient-banner{background:var(--navy);color:white;border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.patient-name{font-size:16px;font-weight:600}
+.patient-meta{font-size:11px;opacity:.6;margin-top:2px}
+.patient-badge{background:var(--teal);color:white;font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+.card{background:var(--surface);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:12px;overflow:hidden;box-shadow:var(--shadow)}
+.card-header{background:var(--surface2);padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--navy-light)}
+.card-body{padding:12px 14px}
+.field-group{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.field-group.single{grid-template-columns:1fr}
+.field-group.triple{grid-template-columns:1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)}
+.field input,.field select{border:1.5px solid var(--border);border-radius:7px;padding:8px 11px;font-family:inherit;font-size:14px;color:var(--text);background:var(--surface);transition:border-color .2s;width:100%}
+.field input:focus,.field select:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,180,166,.12)}
+.voice-field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.voice-field>label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);display:flex;align-items:center;justify-content:space-between}
+.voice-wrapper{position:relative}
+.voice-textarea{border:1.5px solid var(--border);border-radius:7px;padding:9px 44px 9px 11px;font-family:'DM Sans',sans-serif;font-size:13.5px;color:var(--text);background:var(--surface);resize:vertical;min-height:80px;width:100%;transition:border-color .2s,box-shadow .2s;line-height:1.5}
+.voice-textarea.large{min-height:120px}
+.voice-textarea.xlarge{min-height:150px}
+.voice-textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(0,180,166,.12)}
+.voice-textarea.recording{border-color:#e5463a;box-shadow:0 0 0 3px rgba(229,70,58,.15);animation:pulse-border 1.5s ease-in-out infinite}
+@keyframes pulse-border{0%,100%{box-shadow:0 0 0 3px rgba(229,70,58,.15)}50%{box-shadow:0 0 0 6px rgba(229,70,58,.06)}}
+.mic-btn{position:absolute;right:7px;top:7px;width:32px;height:32px;border-radius:50%;border:none;background:var(--navy);color:white;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.mic-btn:hover{background:var(--navy-light);transform:scale(1.05)}
+.mic-btn.active{background:#e5463a;animation:pulse-mic 1s ease-in-out infinite}
+@keyframes pulse-mic{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(229,70,58,.4)}50%{transform:scale(1.08);box-shadow:0 0 0 7px rgba(229,70,58,0)}}
+.vitals-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.vital-card{background:var(--surface2);border-radius:8px;border:1px solid var(--border);padding:8px 10px;text-align:center}
+.vital-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin-bottom:4px}
+.vital-input{border:1.5px solid var(--border);border-radius:6px;padding:5px 7px;font-family:'DM Mono',monospace;font-size:15px;font-weight:500;color:var(--navy);background:white;text-align:center;width:100%;transition:border-color .2s}
+.vital-input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 2px rgba(0,180,166,.15)}
+.vital-unit{font-size:10px;color:var(--text-light);margin-top:3px}
+.rec-list{display:flex;flex-direction:column;gap:5px}
+.rec-item{display:flex;align-items:flex-start;gap:9px;padding:7px 9px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);cursor:pointer;transition:all .15s}
+.rec-item:hover{border-color:var(--teal);background:rgba(0,180,166,.04)}
+.rec-item.checked{border-color:var(--teal);background:rgba(0,180,166,.07)}
+.rec-item input[type=checkbox]{width:15px;height:15px;flex-shrink:0;margin-top:2px;accent-color:var(--teal)}
+.rec-text{font-size:12.5px;color:var(--text);line-height:1.4}
+.diag-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.diag-item{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:7px 11px}
+.diag-cie{font-family:'DM Mono',monospace;font-size:12px;color:var(--teal-dim);font-weight:500;min-width:56px}
+.diag-name{font-size:13px;flex:1}
+.diag-remove{background:none;border:none;cursor:pointer;color:var(--text-light);font-size:18px;padding:0 4px;border-radius:4px;transition:color .15s;line-height:1}
+.diag-remove:hover{color:var(--red)}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:8px 16px;border-radius:7px;font-family:inherit;font-size:13px;font-weight:500;cursor:pointer;border:none;transition:all .2s}
+.btn-primary{background:var(--navy);color:white}
+.btn-primary:hover{background:var(--navy-light)}
+.btn-teal{background:var(--teal);color:white}
+.btn-teal:hover{background:var(--teal-dim)}
+.btn-outline{background:transparent;color:var(--navy);border:1.5px solid var(--border)}
+.btn-outline:hover{border-color:var(--navy);background:var(--surface2)}
+.btn-danger{background:var(--red);color:white}
+.btn-sm{padding:5px 11px;font-size:12px}
+.patient-list{display:flex;flex-direction:column;gap:9px}
+.patient-row{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:var(--shadow);cursor:pointer;transition:all .15s}
+.patient-row:hover{border-color:var(--teal);transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+.patient-row-name{font-size:15px;font-weight:500}
+.patient-row-meta{font-size:12px;color:var(--text-muted);margin-top:2px}
+.patient-row-actions{display:flex;gap:5px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--navy);color:white;padding:9px 18px;border-radius:20px;font-size:13px;font-weight:500;z-index:9999;transition:transform .3s ease;white-space:nowrap;box-shadow:0 4px 24px rgba(0,0,0,.3)}
+#toast.show{transform:translateX(-50%) translateY(0)}
+#toast.success{background:var(--green)}
+#toast.error{background:var(--red)}
+.modal-overlay{position:fixed;inset:0;background:rgba(10,37,64,.55);z-index:200;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:14px;width:100%;max-width:460px;box-shadow:var(--shadow-lg);overflow:hidden}
+.modal-header{background:var(--navy);color:white;padding:14px 18px;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:space-between}
+.modal-body{padding:18px}
+.modal-footer{padding:11px 18px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.close-btn{background:none;border:none;color:rgba(255,255,255,.6);font-size:22px;cursor:pointer;line-height:1}
+.close-btn:hover{color:white}
+.voice-status-bar{position:fixed;top:54px;left:0;right:0;background:#e5463a;color:white;text-align:center;font-size:13px;font-weight:500;padding:7px;z-index:99;display:none;align-items:center;justify-content:center;gap:9px}
+.voice-status-bar.active{display:flex}
+.voice-dot{width:7px;height:7px;background:white;border-radius:50%;animation:blink .8s ease-in-out infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.search-bar{display:flex;gap:9px;margin-bottom:14px;align-items:center}
+.search-input{flex:1;border:1.5px solid var(--border);border-radius:7px;padding:8px 13px;font-family:inherit;font-size:14px;color:var(--text)}
+.search-input:focus{outline:none;border-color:var(--teal)}
+.copy-area{background:var(--surface2);border:1.5px dashed var(--border);border-radius:var(--radius);padding:14px;font-size:12px;font-family:'DM Mono',monospace;white-space:pre-wrap;max-height:320px;overflow-y:auto;color:var(--text-muted);line-height:1.6}
+.empty-state{text-align:center;padding:40px 20px;color:var(--text-muted)}
+.empty-state .icon{font-size:44px;margin-bottom:10px;opacity:.45}
+.empty-state p{font-size:14px}
+.history-badge{font-size:10px;background:var(--navy);color:white;padding:2px 7px;border-radius:10px;font-weight:600;letter-spacing:.02em}
+.hint{font-size:12px;color:var(--text-light);margin-top:5px;font-style:italic}
+.divider{height:1px;background:var(--border);margin:10px 0}
+.flex{display:flex;gap:8px;align-items:center}
+.flex-end{justify-content:flex-end}
+.mb-10{margin-bottom:10px}
+.global-mic{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.15);border:1.5px solid rgba(255,255,255,.3);color:white;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s}
+.global-mic:hover{background:rgba(255,255,255,.25)}
+.global-mic.active{background:#e5463a;border-color:#e5463a;animation:pulse-mic 1s ease-in-out infinite}
+/* ── IMAGE GALLERY ── */
+.img-upload-zone{border:2px dashed var(--border);border-radius:var(--radius);padding:24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2);position:relative}
+.img-upload-zone:hover,.img-upload-zone.drag{border-color:var(--teal);background:rgba(0,180,166,.04)}
+.img-upload-zone input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.img-upload-icon{font-size:32px;margin-bottom:8px;opacity:.5}
+.img-upload-text{font-size:13px;color:var(--text-muted)}
+.img-upload-sub{font-size:11px;color:var(--text-light);margin-top:4px}
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:12px}
+.img-card{position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--border);background:var(--surface2);aspect-ratio:4/3}
+.img-card img{width:100%;height:100%;object-fit:cover;cursor:pointer;display:block;transition:opacity .2s}
+.img-card img:hover{opacity:.85}
+.img-card-overlay{position:absolute;inset:0;background:rgba(10,37,64,.0);transition:background .2s;display:flex;align-items:flex-end;padding:6px}
+.img-card:hover .img-card-overlay{background:rgba(10,37,64,.45)}
+.img-card-actions{display:flex;gap:5px;opacity:0;transition:opacity .2s}
+.img-card:hover .img-card-actions{opacity:1}
+.img-btn{background:white;border:none;border-radius:5px;padding:4px 8px;font-size:11px;cursor:pointer;font-weight:500;color:var(--navy)}
+.img-btn.del{background:#e5463a;color:white}
+.img-caption{font-size:11px;color:var(--text-muted);margin-top:4px;text-align:center;word-break:break-word}
+/* ── LIGHTBOX ── */
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:500;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:20px}
+.lightbox.open{display:flex}
+.lightbox img{max-width:100%;max-height:80vh;border-radius:8px;object-fit:contain}
+.lightbox-caption{color:rgba(255,255,255,.75);font-size:13px;max-width:500px;text-align:center}
+.lightbox-close{position:absolute;top:16px;right:20px;background:none;border:none;color:white;font-size:28px;cursor:pointer;line-height:1;opacity:.7}
+.lightbox-close:hover{opacity:1}
+.lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.15);border:none;color:white;font-size:22px;cursor:pointer;padding:10px 14px;border-radius:8px;transition:background .2s}
+.lightbox-nav:hover{background:rgba(255,255,255,.3)}
+.lightbox-prev{left:12px}
+.lightbox-next{right:12px}
+/* ── SETUP GUIDE ── */
+.setup-step{display:flex;gap:12px;padding:12px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);margin-bottom:8px}
+.step-num{width:26px;height:26px;border-radius:50%;background:var(--navy);color:white;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.step-body{flex:1}
+.step-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.step-desc{font-size:12px;color:var(--text-muted);line-height:1.5}
+.step-desc code{background:var(--border);border-radius:4px;padding:1px 5px;font-family:'DM Mono',monospace;font-size:11px;color:var(--navy)}
+.alert-box{border-radius:8px;padding:12px 14px;font-size:13px;margin-bottom:12px;display:flex;gap:10px;align-items:flex-start}
+.alert-box.info{background:rgba(0,180,166,.08);border:1px solid rgba(0,180,166,.3);color:var(--teal-dim)}
+.alert-box.warn{background:rgba(217,119,6,.08);border:1px solid rgba(217,119,6,.3);color:#92400e}
+@media(max-width:600px){.field-group{grid-template-columns:1fr}.field-group.triple{grid-template-columns:1fr 1fr}.vitals-grid{grid-template-columns:1fr 1fr 1fr}.main{padding:10px}.img-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}}
+</style>
+</head>
+<body>
+
+<div class="voice-status-bar" id="voiceBar">
+  <div class="voice-dot"></div>
+  <span id="voiceBarText">Escuchando...</span>
+  <span style="opacity:.65;font-size:11px;" id="voiceBarField"></span>
+</div>
+
+<header class="app-header">
+  <div>
+    <h1>Historia Clínica Domiciliaria</h1>
+    <div class="header-sub">Atención domiciliaria · Chrome requerido para voz</div>
+  </div>
+  <div class="header-actions">
+    <button class="global-mic" id="globalMicBtn" title="Micrófono global" onclick="toggleGlobalMic()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="17" height="17"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+    </button>
+    <button class="btn btn-teal btn-sm" onclick="showModal('newPatientModal')">+ Nuevo</button>
+    <button class="btn btn-sm" style="background:rgba(255,255,255,.15);color:white;border:1px solid rgba(255,255,255,.25);" onclick="guardarYExportar()">Copiar HC</button>
+  </div>
+</header>
+
+<nav class="tabs" id="mainTabs">
+  <button class="tab-btn active" onclick="goTab('tabPacientes')" data-tab="tabPacientes">📋 Pacientes</button>
+  <button class="tab-btn" onclick="goTab('tabIdentificacion')" data-tab="tabIdentificacion">👤 Identificación</button>
+  <button class="tab-btn" onclick="goTab('tabConsulta')" data-tab="tabConsulta">🩺 Consulta</button>
+  <button class="tab-btn" onclick="goTab('tabSignos')" data-tab="tabSignos">📊 Signos Vitales</button>
+  <button class="tab-btn" onclick="goTab('tabExamen')" data-tab="tabExamen">🔍 Examen Físico</button>
+  <button class="tab-btn" onclick="goTab('tabDiagnosticos')" data-tab="tabDiagnosticos">🏷️ Diagnósticos</button>
+  <button class="tab-btn" onclick="goTab('tabConcepto')" data-tab="tabConcepto">📝 Concepto</button>
+  <button class="tab-btn" onclick="goTab('tabPlan')" data-tab="tabPlan">💊 Plan</button>
+  <button class="tab-btn" onclick="goTab('tabRecomendaciones')" data-tab="tabRecomendaciones">✅ Recomendaciones</button>
+  <button class="tab-btn" onclick="goTab('tabExportar')" data-tab="tabExportar">📤 Exportar</button>
+  <button class="tab-btn" onclick="goTab('tabImagenes')" data-tab="tabImagenes">🖼️ Imágenes</button>
+  <button class="tab-btn" onclick="goTab('tabConfig')" data-tab="tabConfig">⚙️ Configuración</button>
+</nav>
+
+<main class="main">
+
+<!-- ── PACIENTES ── -->
+<section class="section active" id="tabPacientes">
+  <div class="search-bar">
+    <input class="search-input" type="text" placeholder="🔍 Buscar por nombre o cédula..." id="searchInput" oninput="filtrarPacientes()">
+    <button class="btn btn-teal" onclick="showModal('newPatientModal')">+ Nuevo paciente</button>
+  </div>
+  <div id="patientListContainer">
+    <div class="empty-state"><div class="icon">🏥</div><p>No hay pacientes registrados.<br>Crea el primero con <strong>+ Nuevo paciente</strong>.</p></div>
+  </div>
+</section>
+
+<!-- ── IDENTIFICACIÓN ── -->
+<section class="section" id="tabIdentificacion">
+  <div id="bannerA"></div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Datos del Paciente</span></div>
+    <div class="card-body">
+      <div class="field-group triple">
+        <div class="field"><label>Nombre completo</label><input type="text" id="f_nombre" placeholder="Nombre del paciente"></div>
+        <div class="field"><label>Edad</label><input type="text" id="f_edad" placeholder="Ej: 75 años"></div>
+        <div class="field"><label>Cédula</label><input type="text" id="f_cedula" placeholder="Número de documento"></div>
+      </div>
+      <div class="field-group">
+        <div class="field"><label>Nombre del responsable</label><input type="text" id="f_responsable" placeholder="Familiar/cuidador"></div>
+        <div class="field"><label>Parentesco</label><input type="text" id="f_parentesco" placeholder="Ej: Hija, Esposa, Hijo..."></div>
+      </div>
+      <div class="field-group single"><div class="field"><label>Fecha de visita</label><input type="date" id="f_fecha"></div></div>
+    </div>
+  </div>
+  <div class="flex flex-end"><button class="btn btn-primary" onclick="guardarYContinuar('tabConsulta')">Continuar → Consulta</button></div>
+</section>
+
+<!-- ── CONSULTA ── -->
+<section class="section" id="tabConsulta">
+  <div id="bannerB"></div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Motivo de Consulta</span></div>
+    <div class="card-body">
+      <div class="voice-field">
+        <label>Motivo <span class="history-badge">voz</span></label>
+        <div class="voice-wrapper">
+          <textarea class="voice-textarea" id="f_motivo">Control de programa de atención domiciliaria</textarea>
+          <button class="mic-btn" onclick="toggleMic('f_motivo',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Enfermedad Actual</span></div>
+    <div class="card-body">
+      <div class="voice-field">
+        <label>Descripción <span class="history-badge">voz</span></label>
+        <div class="voice-wrapper">
+          <textarea class="voice-textarea xlarge" id="f_enfermedad">NIEGAN ALTERACIONES DEL ESTADO DE CONCIENCIA, SÍNTOMAS GASTROINTESTINALES Y URINARIOS, ASÍ COMO POLIDIPSIA, POLIURIA, POLIFAGIA, IGUALMENTE, NIEGA DISNEA, TENSIÓN EMOCIONAL Y SÍNTOMAS RESPIRATORIOS. NO PRESENTA FIEBRE NI PÉRDIDA DE PESO. SE EVIDENCIA ADECUADA ADHERENCIA AL TRATAMIENTO FARMACOLÓGICO, CON CONOCIMIENTO DE LOS HORARIOS Y VÍAS DE ADMINISTRACIÓN, SIN SIGNOS DE INTERACCIONES MEDICAMENTOSAS NI DE VASOESPASMO. REFIERE BUEN PATRÓN DE SUEÑO, SIN ANTECEDENTE DE TABAQUISMO NI CONSUMO DE DIETA ALTA EN GRASAS.</textarea>
+          <button class="mic-btn" onclick="toggleMic('f_enfermedad',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+        </div>
+        <div class="hint">💡 El texto se agrega al final. Para reemplazar todo, borre el campo primero.</div>
+      </div>
+    </div>
+  </div>
+  <div class="flex flex-end"><button class="btn btn-primary" onclick="guardarYContinuar('tabSignos')">Continuar → Signos Vitales</button></div>
+</section>
+
+<!-- ── SIGNOS VITALES ── -->
+<section class="section" id="tabSignos">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Signos Vitales</span>
+      <button class="mic-btn" style="position:static;width:30px;height:30px;" onclick="toggleMic('vitalesVoz',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="13" height="13"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+    </div>
+    <div class="card-body">
+      <div class="vitals-grid">
+        <div class="vital-card"><div class="vital-label">Presión Arterial</div><input class="vital-input" type="text" id="v_pa" value="120/80"><div class="vital-unit">mmHg</div></div>
+        <div class="vital-card"><div class="vital-label">Frec. Cardíaca</div><input class="vital-input" type="text" id="v_fc" value="75"><div class="vital-unit">lpm</div></div>
+        <div class="vital-card"><div class="vital-label">Frec. Respiratoria</div><input class="vital-input" type="text" id="v_fr" value="18"><div class="vital-unit">rpm</div></div>
+        <div class="vital-card"><div class="vital-label">Temperatura</div><input class="vital-input" type="text" id="v_temp" value="36"><div class="vital-unit">°C</div></div>
+        <div class="vital-card"><div class="vital-label">Peso</div><input class="vital-input" type="text" id="v_peso" placeholder="—"><div class="vital-unit">kg</div></div>
+        <div class="vital-card"><div class="vital-label">Talla</div><input class="vital-input" type="text" id="v_talla" placeholder="—"><div class="vital-unit">cm</div></div>
+        <div class="vital-card"><div class="vital-label">Sat. O₂</div><input class="vital-input" type="text" id="v_sat" placeholder="—"><div class="vital-unit">%</div></div>
+        <div class="vital-card"><div class="vital-label">Glucometría</div><input class="vital-input" type="text" id="v_gluco" placeholder="—"><div class="vital-unit">mg/dL</div></div>
+      </div>
+      <textarea id="vitalesVoz" style="display:none;"></textarea>
+      <div class="hint mt-8 mb-0" style="margin-top:10px;">💡 Diga: <em>"presión arterial 130 sobre 80, frecuencia cardíaca 72, temperatura 36.5, peso 68"</em></div>
+    </div>
+  </div>
+  <div class="flex flex-end"><button class="btn btn-primary" onclick="guardarYContinuar('tabExamen')">Continuar → Examen Físico</button></div>
+</section>
+
+<!-- ── EXAMEN FÍSICO ── -->
+<section class="section" id="tabExamen">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Examen Físico</span></div>
+    <div class="card-body">
+      <div class="voice-field">
+        <label>Hallazgos <span class="history-badge">voz</span></label>
+        <div class="voice-wrapper">
+          <textarea class="voice-textarea xlarge" id="f_examen">CABEZA NORMOCEFALICA, CONJUNTIVAS ROSADAS, ESCLERAS ANICTÉRICAS, MUCOSA ORAL HÚMEDA, ADECUADA HIGIENE ORAL, CUELLO MÓVIL SIN ADENOPATÍAS NI MASAS; TÓRAX SIMÉTRICO, RUIDOS RESPIRATORIOS SIN SOBREAGREGADOS, MURMULLO VESICULAR CONSERVADO EN AMBOS CAMPOS PULMONARES, RUIDOS CARDIACOS RÍTMICOS SIN SOPLOS, NO ES SINTOMATICO RESPIRATORIO ABDOMEN BLANDO DEPRESIBLE NO IMPRESIONA DOLOR A LA PALPACIÓN, RUIDOS INTESTINALES POSITIVOS, NO MASAS; GENITOURINARIO NORMOCONFIGURADO EXTERNAMENTE, NO SÍNTOMAS, ADECUADA HIGIENE. EXTREMIDADES: SIMETRICAS SIN ALTERACIONES NO EDEMAS LLENADO CAPILAR MENOR A 2 SEGUNDOS PIEL INTEGRA, NO ES SINTOMATICO DE PIEL</textarea>
+          <button class="mic-btn" onclick="toggleMic('f_examen',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+        </div>
+        <div class="hint">💡 Diga hallazgos adicionales y se agregarán al texto existente. Ej: <em>"agrega edema en miembro inferior izquierdo grado 2"</em></div>
+      </div>
+    </div>
+  </div>
+  <div class="flex flex-end"><button class="btn btn-primary" onclick="guardarYContinuar('tabDiagnosticos')">Continuar → Diagnósticos</button></div>
+</section>
+
+<!-- ── DIAGNÓSTICOS ── -->
+<section class="section" id="tabDiagnosticos">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Diagnósticos CIE-10</span></div>
+    <div class="card-body">
+      <div class="diag-list" id="diagList"></div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+        <input type="text" id="newDiagCie" placeholder="Código CIE" style="width:90px;border:1.5px solid var(--border);border-radius:7px;padding:7px 9px;font-size:13px;font-family:inherit;">
+        <input type="text" id="newDiagNombre" placeholder="Nombre del diagnóstico" style="flex:1;min-width:160px;border:1.5px solid var(--border);border-radius:7px;padding:7px 9px;font-size:13px;font-family:inherit;">
+        <button class="btn btn-teal btn-sm" onclick="agregarDiagnostico()">+ Agregar</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:4px;">
+        <button class="mic-btn" style="position:static;width:32px;height:32px;" onclick="toggleMic('f_diag_voz',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+        <span class="hint" style="margin:0;">Diga: <em>"I10 hipertensión arterial"</em> o <em>"E11 diabetes mellitus tipo 2"</em></span>
+      </div>
+      <textarea id="f_diag_voz" style="display:none;"></textarea>
+    </div>
+  </div>
+  <div class="flex flex-end"><button class="btn btn-primary" onclick="guardarYContinuar('tabConcepto')">Continuar → Concepto</button></div>
+</section>
+
+<!-- ── CONCEPTO ── -->
+<section class="section" id="tabConcepto">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Concepto Médico</span></div>
+    <div class="card-body">
+      <div class="voice-field">
+        <label>Concepto <span class="history-badge">voz</span></label>
+        <div class="voice-wrapper">
+          <textarea class="voice-textarea xlarge" id="f_concepto">NIEGA ALGUNA SINTOMATOLOGIA EN EL MOMENTO, CON ESCALA GLASGOW 14/15, BARTHEL 15 PUNTOS CON DEPENDENCIA TOTAL, KARNOR 40 PUNTOS, CON SECUELAS DE ENFERMEDAD DE BASE, POR LO QUE SE BENEFICIA DE CONTINUAR CUIDADOS POR ENFERMERIA DOMIICLIARIA, TERAPIAS INTEGRALES, SE REALIZA REFORMULACION DE MEDICAMENTOS DE BASE CONTROL CON MEDICINA GENERAL Y POR RECOMENDACIONES Y SIGNOS DE ALARMA, PACIENTE Y AUXILIAR REFIEREN ENTENDER Y ACEPTAR.</textarea>
+          <button class="mic-btn" onclick="toggleMic('f_concepto',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="flex flex-end"><button class="btn btn-primary" onclick="guardarYContinuar('tabPlan')">Continuar → Plan de Manejo</button></div>
+</section>
+
+<!-- ── PLAN ── -->
+<section class="section" id="tabPlan">
+  <div class="card">
+    <div class="card-header"><span class="card-title">Plan de Manejo</span></div>
+    <div class="card-body">
+      <div class="voice-field">
+        <label>Plan terapéutico <span class="history-badge">voz</span></label>
+        <div class="voice-wrapper">
+          <textarea class="voice-textarea xlarge" id="f_plan">PLAN TERAPEUTICO
+CONSULTA MEDICA DOMICILIARIA DE CONTROL MENSUAL N°1
+TERAPIA FISICA INTEGRAL DOMICILIARIA, 3 VECES POR SEMANA, #12 MENSUALES
+TERAPIA OCUPACIONAL DOMICILIARIA, 2 VECES POR SEMANA, #8 MENSUALES
+TERAPIA POR FONOAUDOLOGIA DOMICILIARIA, 1 VEZ POR SEMANA, #4 MENSUALES
+VALORACION POR PSICOLOGIA, 2 VECES AL MES, #2 MENSUALES
+
+SE DAN RECOMENDACIONES, SIGNOS Y SINTOMAS DE ALARMA Y CUANDO CONSULTAR POR URGENCIAS.
+-----
+OBJETIVO TERAPEUTICO: FORTALECER LA CAPACIDAD MOTORA PARA LAS EXTREMIDADES BILATERALES REALIZANDO MOVIMIENTOS EN FLEXION Y EXTENSION AUMENTANTO ARCOS DE MOVILIDAD. REFORZAMIENTO DE MOTRICIDAD GRUESA PARA AGARRE Y SONSTEN DE OBJETOS. REFORZAMIENTO DE MOTRICIDAD FINA PARA ACTIVIDADES DIARIAS BASICAS DISMINUYENDO DEPENDENCIA FUNCIONAL. DISMINUCION DE RIGIDEZ EN CUELLO CON REFORZAMIENTO DE EJERCICIOS DE DEGLUCION POR ALTO RIESGO DE PREBISFAGIA Y REFORZAMIENTO DE APERTURA BUCAL COMPLETA.</textarea>
+          <button class="mic-btn" onclick="toggleMic('f_plan',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Medicamentos</span></div>
+    <div class="card-body">
+      <div class="voice-field">
+        <label>Listado de medicamentos <span class="history-badge">voz</span></label>
+        <div class="voice-wrapper">
+          <textarea class="voice-textarea large" id="f_medicamentos" placeholder="Ej: METFORMINA 850mg VO cada 12 horas&#10;LOSARTÁN 50mg VO cada día&#10;PAÑAL ADULTO TALLA M x90 DIAS..."></textarea>
+          <button class="mic-btn" onclick="toggleMic('f_medicamentos',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="flex flex-end"><button class="btn btn-primary" onclick="guardarYContinuar('tabRecomendaciones')">Continuar → Recomendaciones</button></div>
+</section>
+
+<!-- ── RECOMENDACIONES ── -->
+<section class="section" id="tabRecomendaciones">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Recomendaciones al Paciente</span>
+      <div class="flex"><button class="btn btn-outline btn-sm" onclick="marcarTodas(true)">Todas</button><button class="btn btn-outline btn-sm" onclick="marcarTodas(false)">Ninguna</button></div>
+    </div>
+    <div class="card-body"><div class="rec-list" id="recList"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Recomendaciones adicionales</span></div>
+    <div class="card-body">
+      <div class="voice-field">
+        <label>Otras recomendaciones <span class="history-badge">voz</span></label>
+        <div class="voice-wrapper">
+          <textarea class="voice-textarea large" id="f_rec_adicional" placeholder="Recomendaciones específicas para este paciente..."></textarea>
+          <button class="mic-btn" onclick="toggleMic('f_rec_adicional',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="15" height="15"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="flex flex-end" style="gap:10px;">
+    <button class="btn btn-outline" onclick="guardarYContinuar('tabExportar')">Ver exportación</button>
+    <button class="btn btn-teal" onclick="guardarHistoria()">💾 Guardar Historia</button>
+  </div>
+</section>
+
+<!-- ── EXPORTAR ── -->
+<section class="section" id="tabExportar">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Historia para copiar</span>
+      <div class="flex"><button class="btn btn-primary btn-sm" onclick="copiarTexto()">📋 Copiar todo</button><button class="btn btn-outline btn-sm" onclick="generarExportacion()">🔄 Actualizar</button></div>
+    </div>
+    <div class="card-body">
+      <div class="copy-area" id="exportArea">Presione "Actualizar" para generar el texto de la historia clínica...</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Historial de visitas del paciente</span></div>
+    <div class="card-body"><div id="historialVisitas"><div class="empty-state" style="padding:20px;"><p>Guarde una historia para ver el historial.</p></div></div></div>
+  </div>
+</section>
+
+<!-- ── IMÁGENES ── -->
+<section class="section" id="tabImagenes">
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Imágenes del Paciente</span>
+      <span id="imgCounter" style="font-size:11px;color:var(--text-muted);"></span>
+    </div>
+    <div class="card-body">
+      <div id="noPacienteImgMsg" class="alert-box warn" style="display:none;">⚠️ Seleccione un paciente primero para subir imágenes.</div>
+      <div id="imgUploadArea">
+        <div class="img-upload-zone" id="imgDropZone">
+          <input type="file" id="imgFileInput" accept="image/*" multiple onchange="handleImageUpload(this.files)">
+          <div class="img-upload-icon">🖼️</div>
+          <div class="img-upload-text">Toque aquí para seleccionar imágenes</div>
+          <div class="img-upload-sub">JPG, PNG, hasta 3 imágenes a la vez · Se guardan en este dispositivo</div>
+        </div>
+        <div class="img-grid" id="imgGrid"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><span class="card-title">Imágenes de visitas anteriores</span></div>
+    <div class="card-body"><div id="imgHistorial"><div class="empty-state" style="padding:20px;"><p>Aquí aparecerán las imágenes guardadas en visitas anteriores.</p></div></div></div>
+  </div>
+</section>
+
+<!-- ── CONFIGURACIÓN / GUÍA HTTPS ── -->
+<section class="section" id="tabConfig">
+  <div class="alert-box info" style="margin-bottom:14px;">
+    <span>ℹ️</span>
+    <div><strong>¿Por qué el micrófono no funciona con archivo local?</strong><br>Los navegadores bloquean el acceso al micrófono cuando la página se abre desde un archivo <code>file://</code>. Para que funcione la voz, la app necesita una URL <code>https://</code>.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">🚀 Guía: Publicar en GitHub Pages (gratis, 5 minutos)</span></div>
+    <div class="card-body">
+      <div class="setup-step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Crear cuenta en GitHub</div>
+          <div class="step-desc">Vaya a <code>github.com</code> y cree una cuenta gratuita si no tiene una. Use cualquier correo.</div>
+        </div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Crear un nuevo repositorio</div>
+          <div class="step-desc">Haga clic en el botón verde <strong>"New"</strong> o el ícono <strong>+</strong>. Llámelo <code>historia-clinica</code>. Marque <strong>"Public"</strong> y luego <strong>"Create repository"</strong>.</div>
+        </div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">Subir el archivo HTML</div>
+          <div class="step-desc">En la página del repositorio, haga clic en <strong>"uploading an existing file"</strong> o arrastre el archivo <code>historia-clinica.html</code>. Luego clic en <strong>"Commit changes"</strong>.<br><br>⚠️ El archivo se debe llamar exactamente <code>index.html</code> — renómbrelo antes de subirlo.</div>
+        </div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">Activar GitHub Pages</div>
+          <div class="step-desc">En el repositorio vaya a <strong>Settings → Pages</strong>. En "Source" seleccione <strong>Deploy from a branch</strong>, rama <strong>main</strong>, carpeta <strong>/ (root)</strong>. Haga clic en <strong>Save</strong>.</div>
+        </div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">5</div>
+        <div class="step-body">
+          <div class="step-title">¡Listo! Abrir en la tablet</div>
+          <div class="step-desc">En 1-2 minutos su app estará disponible en: <code>https://SUUSUARIO.github.io/historia-clinica/</code><br><br>Abra esa URL en <strong>Chrome en la tablet</strong>. El micrófono funcionará. Puede guardar el acceso directo en la pantalla de inicio.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Alternativa rápida: Netlify Drop</span></div>
+    <div class="card-body">
+      <div class="setup-step">
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Abra netlify.com/drop desde un computador</div>
+          <div class="step-desc">No necesita crear cuenta. Simplemente arrastre el archivo <code>index.html</code> al área indicada.</div>
+        </div>
+      </div>
+      <div class="setup-step">
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Obtendrá una URL https:// inmediata</div>
+          <div class="step-desc">Netlify genera una URL del tipo <code>https://random-name.netlify.app</code>. Ábrala en Chrome de la tablet y el micrófono funcionará. La URL es permanente.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><span class="card-title">Información de almacenamiento</span></div>
+    <div class="card-body">
+      <div id="storageInfo" style="font-size:13px;color:var(--text-muted);">Calculando...</div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-outline btn-sm" onclick="exportBackup()">💾 Exportar respaldo JSON</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('importInput').click()">📥 Importar respaldo</button>
+        <input type="file" id="importInput" accept=".json" style="display:none" onchange="importBackup(this)">
+        <button class="btn btn-danger btn-sm" onclick="if(confirm('¿Borrar TODOS los datos? Esta acción no se puede deshacer.'))borrarTodo()">🗑️ Borrar todo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- MODAL NUEVO PACIENTE -->
+<div class="modal-overlay" id="newPatientModal">
+  <div class="modal">
+    <div class="modal-header">Nuevo Paciente<button class="close-btn" onclick="hideModal('newPatientModal')">×</button></div>
+    <div class="modal-body">
+      <div class="field" style="margin-bottom:10px;"><label>Nombre completo *</label><input type="text" id="np_nombre" placeholder="Nombre del paciente"></div>
+      <div class="field-group">
+        <div class="field"><label>Cédula *</label><input type="text" id="np_cedula" placeholder="Número de documento"></div>
+        <div class="field"><label>Edad</label><input type="text" id="np_edad" placeholder="Ej: 75 años"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="hideModal('newPatientModal')">Cancelar</button>
+      <button class="btn btn-primary" onclick="crearPaciente()">Crear paciente</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- LIGHTBOX -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close" onclick="closeLightbox()">×</button>
+  <button class="lightbox-nav lightbox-prev" onclick="event.stopPropagation();navLightbox(-1)">‹</button>
+  <img id="lightboxImg" src="" alt="">
+  <div class="lightbox-caption" id="lightboxCaption"></div>
+  <button class="lightbox-nav lightbox-next" onclick="event.stopPropagation();navLightbox(1)">›</button>
+</div>
+
+<script>
+const DB_KEY='hc_domiciliaria_v2';
+function saveDB(d){try{localStorage.setItem(DB_KEY,JSON.stringify(d))}catch(e){}}
+function loadDB(){try{const r=localStorage.getItem(DB_KEY);return r?JSON.parse(r):{pacientes:{},historias:{}}}catch(e){return{pacientes:{},historias:{}}}}
+let db=loadDB();
+let currentPid=null;
+let activeRec=null,activeMicBtn=null,activeFieldId=null;
+window._diags=[];
+
+const RECS=[
+  "SE DA EDUCACIÓN SOBRE HÁBITOS DE VIDA SALUDABLE: EVITAR EL CONSUMO DE ALCOHOL, CIGARRILLO, TABACO O EXPONERSE A BIOMASAS, COMO HUMO DE LEÑA.",
+  "SE DA EDUCACIÓN SOBRE HIGIENE PERSONAL: BAÑO CORPORAL DIARIO, LAVADO DE MANOS FRECUENTE, CEPILLADO DE DIENTES DESPUÉS DE CADA COMIDA, O AL MENOS DOS VECES AL DIA. ACUDIR AL ODONTÓLOGO MÍNIMO UNA VEZ AL AÑO.",
+  "SE DA EDUCACIÓN SOBRE ACTIVIDAD FÍSICA A TOLERANCIA CON MOVIMIENTOS ACTIVOS Y/O PASIVOS DE EXTREMIDADES SEGÚN ESTADO DEL PACIENTE. SI TOLERA CAMINAR SE ESTIMULA A REALIZAR CAMINATAS DIARIAS.",
+  "SE DA EDUCACIÓN SOBRE MEDICACIÓN: INGERIR LOS MEDICAMENTOS SOLO CON AGUA, RESPETAR LOS HORARIOS INDICADOS, VERIFICAR LA DOSIS Y PRESENTACIÓN ANTES DE CONSUMIRLO. EVITE AUTOMEDICARSE. SE INDICA ADECUADO USO DE MEDICAMENTOS ESPECIALES (INHALADORES, INSULINA, ANTICOAGULANTES) SI APLICA.",
+  "SE DAN RECOMENDACIONES DE DIETA: EVITAR FRITOS, COMIDAS RÁPIDAS, ALIMENTOS EMPAQUETADOS Y EMBUTIDOS, GASEOSAS. CONSUMIR ALIMENTOS CON BAJA ADICIÓN DE AZÚCAR Y SAL.",
+  "SE EXPLICAN CONCEPTOS GENERALES DE SU ENFERMEDAD AL PACIENTE, FAMILIAR Y CUIDADORA. SE EXPLICA PRONÓSTICO DE SU PATOLOGÍA Y POSIBILIDAD DE RECUPERACIÓN DE SU FUNCIONALIDAD.",
+  "RECOMENDACIÓN DE CAMBIO DE POSICIÓN CADA 2 HORAS PARA EVITAR ÚLCERAS. UTILIZAR ALMOHADAS PARA APOYAR ÁREAS DE PRESIÓN (TALONES, CODOS, CABEZA, ZONA SACRA Y LUMBAR).",
+  "HUMECTAR ADECUADAMENTE LA PIEL. MANTENER LAS UÑAS CORTAS Y LIMPIAS. REVISAR LA PIEL DIARIAMENTE PARA DETECTAR SIGNOS DE IRRITACIÓN O LESIONES. CAMBIAR EL PAÑAL 3 A 4 VECES AL DIA, LIMPIAR Y SECAR ADECUADAMENTE (SI APLICA).",
+  "USO DE BLOQUEADOR SOLAR VARIAS VECES AL DIA.",
+  "CAMBIO DE ROPA DE CAMA REGULARMENTE PARA EVITAR INFECCIONES. COLOCAR SÁBANA IMPERMEABLE DEBAJO DE LA ROPA DE CAMA.",
+  "SE RECOMIENDA VACUNACIÓN ACORDE A LA EDAD Y SUS PATOLOGÍAS.",
+  "SE MENCIONAN FACTORES DE RIESGO Y FACTORES PROTECTORES SOBRE LA PATOLOGÍA DE BASE.",
+  "SE INFORMAN DERECHOS Y DEBERES A PACIENTE Y FAMILIAR.",
+  "SIGNOS DE ALARMA PARA ACUDIR A URGENCIAS: FIEBRE >39°C QUE NO CEDE, DOLOR OPRESIVO EN EL PECHO IRRADIADO A BRAZO/MANDÍBULA/ESPALDA, DIFICULTAD PARA RESPIRAR, BOCA O EXTREMIDADES AZULES, DETERIORO DEL ESTADO GENERAL, PÉRDIDA O ALTERACIÓN DE CONCIENCIA, ORINA/VÓMITO/DEPOSICIONES CON SANGRE, CONVULSIONES >5 MIN, TA ≥180/100, AUSENCIA DE ORINA EN 24H, NO TOLERE COMIDA EN 24H, MIEMBRO INFERIOR CON CAMBIO DE COLOR O AUMENTO DE TAMAÑO, DOLOR ABDOMINAL PERSISTENTE. DETERIORO NEUROLÓGICO AGUDO: BOCA/CARA TORCIDA, PÉRDIDA SÚBITA DE FUERZA EN PIERNAS O BRAZOS."
+];
+
+document.addEventListener('DOMContentLoaded',()=>{
+  document.getElementById('f_fecha').value=new Date().toISOString().split('T')[0];
+  buildRecList();
+  renderPatientList();
+  renderDiagnosticos();
+  if(!('webkitSpeechRecognition'in window)&&!('SpeechRecognition'in window))
+    showToast('⚠️ Voz no disponible. Abra en Chrome Android.','error',5000);
+});
+
+function goTab(id){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelector(`[data-tab="${id}"]`).classList.add('active');
+  updateBanners();
+  if(id==='tabExportar')generarExportacion();
+}
+
+function guardarYContinuar(next){autoSave();goTab(next);}
+
+function crearPaciente(){
+  const nombre=document.getElementById('np_nombre').value.trim();
+  const cedula=document.getElementById('np_cedula').value.trim();
+  const edad=document.getElementById('np_edad').value.trim();
+  if(!nombre||!cedula){showToast('Nombre y cédula son requeridos','error');return;}
+  const id='p_'+Date.now();
+  db.pacientes[id]={id,nombre,cedula,edad,creado:new Date().toISOString()};
+  db.historias[id]=[];
+  saveDB(db);
+  hideModal('newPatientModal');
+  ['np_nombre','np_cedula','np_edad'].forEach(f=>document.getElementById(f).value='');
+  renderPatientList();
+  cargarPaciente(id);
+  showToast('✅ Paciente creado','success');
+}
+
+function cargarPaciente(id){
+  currentPid=id;
+  const pac=db.pacientes[id];
+  document.getElementById('f_nombre').value=pac.nombre||'';
+  document.getElementById('f_edad').value=pac.edad||'';
+  document.getElementById('f_cedula').value=pac.cedula||'';
+  const historias=db.historias[id]||[];
+  if(historias.length>0){
+    const ultima=historias[historias.length-1];
+    cargarHistoria(ultima);
+    showToast(`📋 Historia previa cargada (${fmtDate(ultima.fecha)})`,'success',3500);
+  } else {
+    resetForm();
+  }
+  updateBanners();
+  goTab('tabIdentificacion');
+}
+
+function resetForm(){
+  document.getElementById('f_fecha').value=new Date().toISOString().split('T')[0];
+  document.getElementById('f_responsable').value='';
+  document.getElementById('f_parentesco').value='';
+  document.getElementById('f_motivo').value='Control de programa de atención domiciliaria';
+  document.getElementById('f_enfermedad').value='NIEGAN ALTERACIONES DEL ESTADO DE CONCIENCIA, SÍNTOMAS GASTROINTESTINALES Y URINARIOS, ASÍ COMO POLIDIPSIA, POLIURIA, POLIFAGIA, IGUALMENTE, NIEGA DISNEA, TENSIÓN EMOCIONAL Y SÍNTOMAS RESPIRATORIOS. NO PRESENTA FIEBRE NI PÉRDIDA DE PESO. SE EVIDENCIA ADECUADA ADHERENCIA AL TRATAMIENTO FARMACOLÓGICO, CON CONOCIMIENTO DE LOS HORARIOS Y VÍAS DE ADMINISTRACIÓN, SIN SIGNOS DE INTERACCIONES MEDICAMENTOSAS NI DE VASOESPASMO. REFIERE BUEN PATRÓN DE SUEÑO, SIN ANTECEDENTE DE TABAQUISMO NI CONSUMO DE DIETA ALTA EN GRASAS.';
+  document.getElementById('v_pa').value='120/80';
+  document.getElementById('v_fc').value='75';
+  document.getElementById('v_fr').value='18';
+  document.getElementById('v_temp').value='36';
+  ['v_peso','v_talla','v_sat','v_gluco'].forEach(f=>document.getElementById(f).value='');
+  document.getElementById('f_examen').value='CABEZA NORMOCEFALICA, CONJUNTIVAS ROSADAS, ESCLERAS ANICTÉRICAS, MUCOSA ORAL HÚMEDA, ADECUADA HIGIENE ORAL, CUELLO MÓVIL SIN ADENOPATÍAS NI MASAS; TÓRAX SIMÉTRICO, RUIDOS RESPIRATORIOS SIN SOBREAGREGADOS, MURMULLO VESICULAR CONSERVADO EN AMBOS CAMPOS PULMONARES, RUIDOS CARDIACOS RÍTMICOS SIN SOPLOS, NO ES SINTOMATICO RESPIRATORIO ABDOMEN BLANDO DEPRESIBLE NO IMPRESIONA DOLOR A LA PALPACIÓN, RUIDOS INTESTINALES POSITIVOS, NO MASAS; GENITOURINARIO NORMOCONFIGURADO EXTERNAMENTE, NO SÍNTOMAS, ADECUADA HIGIENE. EXTREMIDADES: SIMETRICAS SIN ALTERACIONES NO EDEMAS LLENADO CAPILAR MENOR A 2 SEGUNDOS PIEL INTEGRA, NO ES SINTOMATICO DE PIEL';
+  document.getElementById('f_concepto').value='NIEGA ALGUNA SINTOMATOLOGIA EN EL MOMENTO, CON ESCALA GLASGOW 14/15, BARTHEL 15 PUNTOS CON DEPENDENCIA TOTAL, KARNOR 40 PUNTOS, CON SECUELAS DE ENFERMEDAD DE BASE, POR LO QUE SE BENEFICIA DE CONTINUAR CUIDADOS POR ENFERMERIA DOMIICLIARIA, TERAPIAS INTEGRALES, SE REALIZA REFORMULACION DE MEDICAMENTOS DE BASE CONTROL CON MEDICINA GENERAL Y POR RECOMENDACIONES Y SIGNOS DE ALARMA, PACIENTE Y AUXILIAR REFIEREN ENTENDER Y ACEPTAR.';
+  document.getElementById('f_plan').value='PLAN TERAPEUTICO\nCONSULTA MEDICA DOMICILIARIA DE CONTROL MENSUAL N°1\nTERAPIA FISICA INTEGRAL DOMICILIARIA, 3 VECES POR SEMANA, #12 MENSUALES\nTERAPIA OCUPACIONAL DOMICILIARIA, 2 VECES POR SEMANA, #8 MENSUALES\nTERAPIA POR FONOAUDOLOGIA DOMICILIARIA, 1 VEZ POR SEMANA, #4 MENSUALES\nVALORACION POR PSICOLOGIA, 2 VECES AL MES, #2 MENSUALES\n\nSE DAN RECOMENDACIONES, SIGNOS Y SINTOMAS DE ALARMA Y CUANDO CONSULTAR POR URGENCIAS.\n-----\nOBJETIVO TERAPEUTICO: FORTALECER LA CAPACIDAD MOTORA PARA LAS EXTREMIDADES BILATERALES REALIZANDO MOVIMIENTOS EN FLEXION Y EXTENSION AUMENTANTO ARCOS DE MOVILIDAD. REFORZAMIENTO DE MOTRICIDAD GRUESA PARA AGARRE Y SONSTEN DE OBJETOS. REFORZAMIENTO DE MOTRICIDAD FINA PARA ACTIVIDADES DIARIAS BASICAS DISMINUYENDO DEPENDENCIA FUNCIONAL. DISMINUCION DE RIGIDEZ EN CUELLO CON REFORZAMIENTO DE EJERCICIOS DE DEGLUCION POR ALTO RIESGO DE PREBISFAGIA Y REFORZAMIENTO DE APERTURA BUCAL COMPLETA.';
+  document.getElementById('f_medicamentos').value='';
+  document.getElementById('f_rec_adicional').value='';
+  window._diags=[];
+  renderDiagnosticos();
+  marcarTodas(false);
+}
+
+function cargarHistoria(h){
+  document.getElementById('f_fecha').value=new Date().toISOString().split('T')[0];
+  document.getElementById('f_responsable').value=h.responsable||'';
+  document.getElementById('f_parentesco').value=h.parentesco||'';
+  document.getElementById('f_motivo').value=h.motivo||'Control de programa de atención domiciliaria';
+  document.getElementById('f_enfermedad').value=h.enfermedad||'';
+  document.getElementById('v_pa').value=h.pa||'120/80';
+  document.getElementById('v_fc').value=h.fc||'75';
+  document.getElementById('v_fr').value=h.fr||'18';
+  document.getElementById('v_temp').value=h.temp||'36';
+  document.getElementById('v_peso').value=h.peso||'';
+  document.getElementById('v_talla').value=h.talla||'';
+  document.getElementById('v_sat').value=h.sat||'';
+  document.getElementById('v_gluco').value=h.gluco||'';
+  document.getElementById('f_examen').value=h.examen||'';
+  document.getElementById('f_concepto').value=h.concepto||'';
+  document.getElementById('f_plan').value=h.plan||'';
+  document.getElementById('f_medicamentos').value=h.medicamentos||'';
+  document.getElementById('f_rec_adicional').value=h.rec_adicional||'';
+  window._diags=h.diagnosticos||[];
+  renderDiagnosticos();
+  const checked=h.recs_checked||[];
+  document.querySelectorAll('.rec-checkbox').forEach((cb,i)=>{
+    cb.checked=checked.includes(i);
+    cb.closest('.rec-item').classList.toggle('checked',checked.includes(i));
+  });
+}
+
+function renderPatientList(filter=''){
+  const c=document.getElementById('patientListContainer');
+  const pacs=Object.values(db.pacientes).filter(p=>!filter||p.nombre.toLowerCase().includes(filter.toLowerCase())||p.cedula.includes(filter));
+  if(!pacs.length){c.innerHTML=`<div class="empty-state"><div class="icon">🏥</div><p>No hay pacientes${filter?' que coincidan':' registrados'}.<br>${!filter?'Crea el primero con <strong>+ Nuevo paciente</strong>':''}</p></div>`;return;}
+  c.innerHTML='<div class="patient-list">'+pacs.map(p=>{
+    const hs=db.historias[p.id]||[];
+    const ultima=hs.length?fmtDate(hs[hs.length-1].fecha):'Sin visitas';
+    return `<div class="patient-row" onclick="cargarPaciente('${p.id}')">
+      <div><div class="patient-row-name">${p.nombre}</div><div class="patient-row-meta">CC: ${p.cedula}${p.edad?' · '+p.edad:''} · Última visita: ${ultima} · ${hs.length} registro(s)</div></div>
+      <div class="patient-row-actions" onclick="event.stopPropagation()">
+        <button class="btn btn-teal btn-sm" onclick="cargarPaciente('${p.id}')">Abrir →</button>
+        <button class="btn btn-outline btn-sm" onclick="if(confirm('¿Eliminar paciente y todas sus historias?')){eliminarPaciente('${p.id}')}">🗑️</button>
+      </div>
+    </div>`;
+  }).join('')+'</div>';
+}
+
+function filtrarPacientes(){renderPatientList(document.getElementById('searchInput').value);}
+
+function eliminarPaciente(id){
+  delete db.pacientes[id];delete db.historias[id];saveDB(db);
+  if(currentPid===id)currentPid=null;
+  renderPatientList();showToast('Paciente eliminado');
+}
+
+function updateBanners(){
+  if(!currentPid)return;
+  const pac=db.pacientes[currentPid];if(!pac)return;
+  const html=`<div class="patient-banner"><div><div class="patient-name">${pac.nombre}</div><div class="patient-meta">CC: ${pac.cedula}${pac.edad?' · '+pac.edad:''}</div></div><span class="patient-badge">Paciente activo</span></div>`;
+  ['bannerA','bannerB'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=html;});
+}
+
+function agregarDiagnostico(){
+  const cie=document.getElementById('newDiagCie').value.trim().toUpperCase();
+  const nombre=document.getElementById('newDiagNombre').value.trim().toUpperCase();
+  if(!nombre){showToast('Ingrese el nombre del diagnóstico','error');return;}
+  window._diags.push({cie,nombre});
+  document.getElementById('newDiagCie').value='';
+  document.getElementById('newDiagNombre').value='';
+  renderDiagnosticos();
+}
+
+function eliminarDiagnostico(i){window._diags.splice(i,1);renderDiagnosticos();}
+
+function renderDiagnosticos(){
+  const list=document.getElementById('diagList');
+  if(!window._diags.length){list.innerHTML='<div class="hint" style="padding:6px 0;">No hay diagnósticos. Agregue uno abajo.</div>';return;}
+  list.innerHTML=window._diags.map((d,i)=>`<div class="diag-item"><span class="diag-cie">${d.cie||'—'}</span><span class="diag-name">${d.nombre}</span><button class="diag-remove" onclick="eliminarDiagnostico(${i})">×</button></div>`).join('');
+}
+
+function buildRecList(){
+  document.getElementById('recList').innerHTML=RECS.map((r,i)=>`<label class="rec-item" id="ri${i}"><input type="checkbox" class="rec-checkbox" data-idx="${i}" onchange="this.closest('.rec-item').classList.toggle('checked',this.checked)"><span class="rec-text">${r}</span></label>`).join('');
+}
+
+function marcarTodas(checked){
+  document.querySelectorAll('.rec-checkbox').forEach(cb=>{
+    cb.checked=checked;
+    cb.closest('.rec-item').classList.toggle('checked',checked);
+  });
+}
+
+function getCheckedRecs(){return Array.from(document.querySelectorAll('.rec-checkbox')).map((cb,i)=>cb.checked?i:-1).filter(i=>i>=0);}
+
+function collectData(){
+  return{
+    fecha:document.getElementById('f_fecha').value,
+    responsable:document.getElementById('f_responsable').value,
+    parentesco:document.getElementById('f_parentesco').value,
+    motivo:document.getElementById('f_motivo').value,
+    enfermedad:document.getElementById('f_enfermedad').value,
+    pa:document.getElementById('v_pa').value,fc:document.getElementById('v_fc').value,
+    fr:document.getElementById('v_fr').value,temp:document.getElementById('v_temp').value,
+    peso:document.getElementById('v_peso').value,talla:document.getElementById('v_talla').value,
+    sat:document.getElementById('v_sat').value,gluco:document.getElementById('v_gluco').value,
+    examen:document.getElementById('f_examen').value,
+    diagnosticos:[...window._diags],
+    concepto:document.getElementById('f_concepto').value,
+    plan:document.getElementById('f_plan').value,
+    medicamentos:document.getElementById('f_medicamentos').value,
+    rec_adicional:document.getElementById('f_rec_adicional').value,
+    recs_checked:getCheckedRecs()
+  };
+}
+
+function guardarHistoria(){
+  if(!currentPid){showToast('Seleccione un paciente primero','error');return;}
+  const pac=db.pacientes[currentPid];
+  pac.nombre=document.getElementById('f_nombre').value||pac.nombre;
+  pac.edad=document.getElementById('f_edad').value||pac.edad;
+  pac.cedula=document.getElementById('f_cedula').value||pac.cedula;
+  if(!db.historias[currentPid])db.historias[currentPid]=[];
+  db.historias[currentPid].push(collectData());
+  saveDB(db);renderPatientList();
+  showToast('✅ Historia guardada exitosamente','success');
+}
+
+function autoSave(){
+  if(!currentPid)return;
+  const pac=db.pacientes[currentPid];if(!pac)return;
+  pac.nombre=document.getElementById('f_nombre').value||pac.nombre;
+  pac.edad=document.getElementById('f_edad').value||pac.edad;
+  pac.cedula=document.getElementById('f_cedula').value||pac.cedula;
+  saveDB(db);
+}
+
+function generarExportacion(){
+  const pac=currentPid?db.pacientes[currentPid]:null;
+  const d=collectData();
+  const nombre=pac?pac.nombre:document.getElementById('f_nombre').value;
+  const edad=pac?pac.edad:document.getElementById('f_edad').value;
+  const cedula=pac?pac.cedula:document.getElementById('f_cedula').value;
+  const recsText=d.recs_checked.map(i=>RECS[i]).join('\n');
+  const diagsText=(d.diagnosticos||[]).map(x=>`${x.cie?x.cie+' - ':''}${x.nombre}`).join('\n');
+  const sat=d.sat?`\nSATURACIÓN O₂: ${d.sat} %`:'';
+  const gluco=d.gluco?`\nGLUCOMETRÍA: ${d.gluco} mg/dL`:'';
+  const txt=`HISTORIA CLÍNICA - ATENCIÓN DOMICILIARIA
+════════════════════════════════════════════
+Fecha: ${d.fecha}
+
+IDENTIFICACIÓN DEL PACIENTE
+Paciente: ${nombre}
+Edad: ${edad}
+Cédula: ${cedula}
+Responsable: ${d.responsable} (${d.parentesco})
+
+MOTIVO DE CONSULTA
+${d.motivo}
+
+ENFERMEDAD ACTUAL
+${d.enfermedad}
+
+SIGNOS VITALES
+PRESIÓN ARTERIAL: ${d.pa} mmHg
+FRECUENCIA CARDÍACA: ${d.fc} lpm
+FRECUENCIA RESPIRATORIA: ${d.fr} rpm
+TEMPERATURA: ${d.temp} °C
+PESO: ${d.peso||'—'} kg    TALLA: ${d.talla||'—'} cm${sat}${gluco}
+
+EXAMEN FÍSICO
+${d.examen}
+
+DIAGNÓSTICOS
+${diagsText||'—'}
+
+CONCEPTO MÉDICO
+${d.concepto}
+
+PLAN DE MANEJO
+${d.plan}
+
+MEDICAMENTOS
+${d.medicamentos||'—'}
+
+RECOMENDACIONES AL PACIENTE Y CUIDADOR
+${recsText||'—'}
+${d.rec_adicional?'\nRECOMENDACIONES ADICIONALES\n'+d.rec_adicional:''}
+════════════════════════════════════════════`;
+  document.getElementById('exportArea').textContent=txt;
+  renderHistorial();
+}
+
+function renderHistorial(){
+  if(!currentPid){document.getElementById('historialVisitas').innerHTML='<div class="empty-state" style="padding:20px;"><p>Seleccione un paciente.</p></div>';return;}
+  const hs=db.historias[currentPid]||[];
+  if(!hs.length){document.getElementById('historialVisitas').innerHTML='<div class="empty-state" style="padding:20px;"><p>No hay visitas guardadas para este paciente.</p></div>';return;}
+  document.getElementById('historialVisitas').innerHTML=[...hs].reverse().map((h,i)=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border:1px solid var(--border);border-radius:7px;margin-bottom:6px;background:var(--surface2);">
+      <div><div style="font-size:14px;font-weight:500;">Visita ${hs.length-i}</div><div style="font-size:12px;color:var(--text-muted);">${fmtDate(h.fecha)} · PA: ${h.pa} · FC: ${h.fc}</div></div>
+      <button class="btn btn-outline btn-sm" onclick="cargarHistoria(db.historias[currentPid][${hs.length-1-i}]);showToast('Visita cargada','success');">Cargar</button>
+    </div>`).join('');
+}
+
+function copiarTexto(){
+  generarExportacion();
+  const txt=document.getElementById('exportArea').textContent;
+  navigator.clipboard.writeText(txt).then(()=>showToast('📋 Copiado al portapapeles','success')).catch(()=>showToast('Seleccione el texto y copie manualmente','error'));
+}
+
+function guardarYExportar(){
+  generarExportacion();
+  goTab('tabExportar');
+  setTimeout(copiarTexto,200);
+}
+
+// ── SPEECH RECOGNITION ──
+function stopAllMic(){
+  if(activeRec){try{activeRec.stop()}catch(e){}activeRec=null;}
+  if(activeMicBtn){activeMicBtn.classList.remove('active');activeMicBtn=null;}
+  activeFieldId=null;
+  document.getElementById('voiceBar').classList.remove('active');
+  document.getElementById('globalMicBtn').classList.remove('active');
+  document.querySelectorAll('.voice-textarea').forEach(ta=>ta.classList.remove('recording'));
+}
+
+function toggleMic(fieldId,btn){
+  if(activeMicBtn===btn){stopAllMic();return;}
+  stopAllMic();
+  startMic(fieldId,btn);
+}
+
+function startMic(fieldId,btn){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){showToast('Voz no disponible. Use Chrome.','error');return;}
+  const rec=new SR();
+  rec.lang='es-CO';rec.continuous=true;rec.interimResults=true;
+  const el=document.getElementById(fieldId);
+  let finalBuf='';
+
+  rec.onstart=()=>{
+    btn.classList.add('active');activeMicBtn=btn;activeRec=rec;activeFieldId=fieldId;
+    document.getElementById('voiceBar').classList.add('active');
+    document.getElementById('voiceBarText').textContent='Escuchando...';
+    document.getElementById('voiceBarField').textContent=fldLabel(fieldId);
+    if(el)el.classList.add('recording');
+    finalBuf='';
+  };
+
+  rec.onresult=ev=>{
+    let interim='';finalBuf='';
+    for(let i=0;i<ev.results.length;i++){
+      if(ev.results[i].isFinal)finalBuf+=ev.results[i][0].transcript+' ';
+      else interim+=ev.results[i][0].transcript;
+    }
+    document.getElementById('voiceBarText').textContent='🎤 '+(interim||finalBuf||'...');
+    if(fieldId==='vitalesVoz'){processVitals(finalBuf+interim);return;}
+    if(fieldId==='f_diag_voz')return;
+    if(el){
+      const base=el.getAttribute('data-base')??el.value;
+      if(!el.getAttribute('data-base'))el.setAttribute('data-base',el.value);
+      const sep=(base&&!base.endsWith(' ')&&!base.endsWith('\n')&&finalBuf+interim)?' ':'';
+      el.value=base+sep+finalBuf+interim;
+    }
+  };
+
+  rec.onend=()=>{
+    if(el){el.classList.remove('recording');el.removeAttribute('data-base');}
+    if(fieldId==='f_diag_voz'&&finalBuf)processDiagVoice(finalBuf);
+    if(activeMicBtn===btn){activeMicBtn=null;activeRec=null;activeFieldId=null;}
+    document.getElementById('voiceBar').classList.remove('active');
+    document.getElementById('globalMicBtn').classList.remove('active');
+    btn.classList.remove('active');
+  };
+
+  rec.onerror=e=>{
+    if(e.error!=='no-speech')showToast('Error mic: '+e.error,'error');
+    stopAllMic();if(el)el.classList.remove('recording');
+  };
+
+  rec.start();
+}
+
+function processVitals(text){
+  const t=text.toLowerCase();
+  const P=[
+    {r:/presi[oó]n\s*(?:arterial\s*)?(\d+)\s*(?:sobre|\/)\s*(\d+)/i,fn:m=>document.getElementById('v_pa').value=m[1]+'/'+m[2]},
+    {r:/(?:frecuencia\s*)?cardi[aá]ca\s*(\d+)/i,fn:m=>document.getElementById('v_fc').value=m[1]},
+    {r:/(?:frecuencia\s*)?respiratoria\s*(\d+)/i,fn:m=>document.getElementById('v_fr').value=m[1]},
+    {r:/temperatura\s*(\d+[.,]?\d*)/i,fn:m=>document.getElementById('v_temp').value=m[1].replace(',','.')},
+    {r:/peso\s*(\d+[.,]?\d*)/i,fn:m=>document.getElementById('v_peso').value=m[1].replace(',','.')},
+    {r:/talla\s*(\d+)/i,fn:m=>document.getElementById('v_talla').value=m[1]},
+    {r:/saturaci[oó]n\s*(\d+)/i,fn:m=>document.getElementById('v_sat').value=m[1]},
+    {r:/gluco(?:metr[ií]a)?\s*(\d+)/i,fn:m=>document.getElementById('v_gluco').value=m[1]},
+  ];
+  let found=false;
+  P.forEach(p=>{const m=t.match(p.r);if(m){p.fn(m);found=true;}});
+  if(found)showToast('📊 Signos actualizados','success',1500);
+}
+
+function processDiagVoice(text){
+  const t=text.toUpperCase().trim();
+  const cieM=t.match(/\b([A-Z]\d{2}\.?\d*)\b/);
+  const cie=cieM?cieM[1]:'';
+  const nombre=t.replace(/AGREGA[R]?\s*/,'').replace(cie,'').replace(/DIAGN[OÓ]STICO\s*/,'').trim();
+  if(nombre){window._diags.push({cie,nombre});renderDiagnosticos();showToast('🏷️ Diagnóstico: '+nombre,'success');}
+}
+
+function fldLabel(id){const m={'f_motivo':'Motivo consulta','f_enfermedad':'Enfermedad actual','f_examen':'Examen físico','f_concepto':'Concepto médico','f_plan':'Plan de manejo','f_medicamentos':'Medicamentos','f_rec_adicional':'Recomendaciones','vitalesVoz':'Signos vitales','f_diag_voz':'Diagnósticos'};return m[id]?'· '+m[id]:'';}
+
+let globalMicOn=false;
+function toggleGlobalMic(){
+  if(globalMicOn){stopAllMic();globalMicOn=false;return;}
+  globalMicOn=true;
+  const activeTab=document.querySelector('.section.active');
+  const firstMic=activeTab?.querySelector('.mic-btn');
+  if(firstMic)firstMic.click();
+}
+
+function showModal(id){document.getElementById(id).classList.add('open');}
+function hideModal(id){document.getElementById(id).classList.remove('open');}
+
+function showToast(msg,type='',dur=2500){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='show'+(type?' '+type:'');
+  clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),dur);
+}
+
+function fmtDate(str){
+  if(!str)return'—';
+  try{return new Date(str+'T12:00:00').toLocaleDateString('es-CO',{day:'2-digit',month:'2-digit',year:'numeric'})}catch(e){return str;}
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// ── IMAGE MANAGEMENT ──
+// Images stored: db.imagenes[patientId] = [{id, date, caption, data(base64), visitIdx}]
+let lightboxImages=[];
+let lightboxIdx=0;
+
+function initImageTab(){
+  if(!currentPid){
+    document.getElementById('noPacienteImgMsg').style.display='flex';
+    document.getElementById('imgUploadArea').style.display='none';
+    return;
+  }
+  document.getElementById('noPacienteImgMsg').style.display='none';
+  document.getElementById('imgUploadArea').style.display='block';
+  renderImageGrid();
+  renderImgHistorial();
+}
+
+function handleImageUpload(files){
+  if(!currentPid){showToast('Seleccione un paciente primero','error');return;}
+  if(!db.imagenes)db.imagenes={};
+  if(!db.imagenes[currentPid])db.imagenes[currentPid]=[];
+  const arr=Array.from(files).slice(0,5);
+  let loaded=0;
+  arr.forEach(file=>{
+    if(!file.type.startsWith('image/')){showToast('Solo se permiten imágenes','error');return;}
+    if(file.size>8*1024*1024){showToast('Imagen muy grande (máx 8MB)','error');return;}
+    const reader=new FileReader();
+    reader.onload=e=>{
+      const imgId='img_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+      db.imagenes[currentPid].push({
+        id:imgId,
+        date:new Date().toISOString(),
+        caption:file.name.replace(/\.[^.]+$/,''),
+        data:e.target.result,
+        visitTag:'Visita actual'
+      });
+      loaded++;
+      if(loaded===arr.length){
+        saveDB(db);
+        renderImageGrid();
+        updateImgCounter();
+        showToast(`✅ ${loaded} imagen(es) guardada(s)`,'success');
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+  // reset input
+  document.getElementById('imgFileInput').value='';
+}
+
+function renderImageGrid(){
+  if(!currentPid)return;
+  const imgs=(db.imagenes||{})[currentPid]||[];
+  // Show only current-session images (today's or most recent visit)
+  const grid=document.getElementById('imgGrid');
+  updateImgCounter();
+  if(!imgs.length){grid.innerHTML='<div class="hint" style="padding:8px 0;grid-column:1/-1;">No hay imágenes para este paciente. Suba la primera con el botón de arriba.</div>';return;}
+  grid.innerHTML=imgs.map((img,i)=>`
+    <div class="img-card">
+      <img src="${img.data}" alt="${img.caption}" onclick="openLightbox(${i},'current')">
+      <div class="img-card-overlay">
+        <div class="img-card-actions">
+          <button class="img-btn" onclick="event.stopPropagation();editCaption('${img.id}')">✏️</button>
+          <button class="img-btn del" onclick="event.stopPropagation();deleteImage('${img.id}')">🗑️</button>
+        </div>
+      </div>
+    </div>
+    <div class="img-caption">${img.caption||'Sin título'}<br><span style="font-size:10px;opacity:.6;">${fmtDate(img.date)}</span></div>
+  `).join('');
+  lightboxImages=imgs;
+}
+
+function renderImgHistorial(){
+  if(!currentPid){document.getElementById('imgHistorial').innerHTML='<div class="empty-state" style="padding:20px;"><p>Seleccione un paciente.</p></div>';return;}
+  const hs=db.historias[currentPid]||[];
+  const allImgs=(db.imagenes||{})[currentPid]||[];
+  if(!allImgs.length){document.getElementById('imgHistorial').innerHTML='<div class="empty-state" style="padding:20px;"><p>No hay imágenes guardadas aún.</p></div>';return;}
+  // Group by date
+  const byDate={};
+  allImgs.forEach(img=>{
+    const d=img.date?img.date.split('T')[0]:'sin fecha';
+    if(!byDate[d])byDate[d]=[];
+    byDate[d].push(img);
+  });
+  document.getElementById('imgHistorial').innerHTML=Object.entries(byDate).reverse().map(([date,imgs])=>`
+    <div style="margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:600;color:var(--navy-light);margin-bottom:6px;text-transform:uppercase;letter-spacing:.04em;">${fmtDate(date)}</div>
+      <div class="img-grid" style="margin-top:0;">${imgs.map((img,i)=>`
+        <div>
+          <div class="img-card"><img src="${img.data}" alt="${img.caption}" onclick="openLightboxDirect('${img.id}')"></div>
+          <div class="img-caption">${img.caption||'Sin título'}</div>
+        </div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function updateImgCounter(){
+  const imgs=(db.imagenes||{})[currentPid]||[];
+  const el=document.getElementById('imgCounter');
+  if(el)el.textContent=imgs.length?`${imgs.length} imagen(es)`:'';
+}
+
+function editCaption(imgId){
+  if(!currentPid)return;
+  const imgs=db.imagenes[currentPid]||[];
+  const img=imgs.find(i=>i.id===imgId);
+  if(!img)return;
+  const newCap=prompt('Descripción de la imagen:',img.caption||'');
+  if(newCap!==null){img.caption=newCap;saveDB(db);renderImageGrid();}
+}
+
+function deleteImage(imgId){
+  if(!currentPid)return;
+  if(!confirm('¿Eliminar esta imagen?'))return;
+  db.imagenes[currentPid]=(db.imagenes[currentPid]||[]).filter(i=>i.id!==imgId);
+  saveDB(db);renderImageGrid();showToast('Imagen eliminada');
+}
+
+function openLightbox(idx,mode){
+  lightboxIdx=idx;
+  const img=lightboxImages[idx];
+  if(!img)return;
+  document.getElementById('lightboxImg').src=img.data;
+  document.getElementById('lightboxCaption').textContent=(img.caption||'')+(img.date?' · '+fmtDate(img.date):'');
+  document.getElementById('lightbox').classList.add('open');
+}
+
+function openLightboxDirect(imgId){
+  const imgs=(db.imagenes||{})[currentPid]||[];
+  const idx=imgs.findIndex(i=>i.id===imgId);
+  if(idx<0)return;
+  lightboxImages=imgs;
+  openLightbox(idx,'current');
+}
+
+function navLightbox(dir){
+  lightboxIdx=(lightboxIdx+dir+lightboxImages.length)%lightboxImages.length;
+  openLightbox(lightboxIdx,'current');
+}
+
+function closeLightbox(){document.getElementById('lightbox').classList.remove('open');}
+
+// Drag and drop
+document.addEventListener('DOMContentLoaded',()=>{
+  const zone=document.getElementById('imgDropZone');
+  if(!zone)return;
+  zone.addEventListener('dragover',e=>{e.preventDefault();zone.classList.add('drag');});
+  zone.addEventListener('dragleave',()=>zone.classList.remove('drag'));
+  zone.addEventListener('drop',e=>{e.preventDefault();zone.classList.remove('drag');handleImageUpload(e.dataTransfer.files);});
+});
+
+// ── STORAGE INFO & BACKUP ──
+function updateStorageInfo(){
+  try{
+    const raw=localStorage.getItem('hc_domiciliaria_v2')||'';
+    const kb=Math.round(raw.length/1024);
+    const pacs=Object.keys(db.pacientes||{}).length;
+    const hist=Object.values(db.historias||{}).reduce((a,h)=>a+h.length,0);
+    const imgs=Object.values(db.imagenes||{}).reduce((a,arr)=>a+arr.length,0);
+    document.getElementById('storageInfo').innerHTML=`
+      <strong>${pacs}</strong> paciente(s) · <strong>${hist}</strong> historia(s) guardada(s) · <strong>${imgs}</strong> imagen(es)<br>
+      <span style="color:var(--text-light);">Almacenamiento usado: aprox. <strong>${kb} KB</strong> de ~5,000 KB disponibles en este navegador.</span><br>
+      <span style="color:var(--text-light);font-size:11px;margin-top:4px;display:block;">Los datos se guardan solo en este navegador/dispositivo. Exporte un respaldo periódicamente.</span>`;
+  }catch(e){}
+}
+
+function exportBackup(){
+  const json=JSON.stringify(db,null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=`hc_respaldo_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();URL.revokeObjectURL(url);
+  showToast('✅ Respaldo descargado','success');
+}
+
+function importBackup(input){
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!data.pacientes||!data.historias){showToast('Archivo inválido','error');return;}
+      if(!confirm(`¿Importar respaldo? Se agregarán ${Object.keys(data.pacientes).length} paciente(s). Los datos existentes se conservan.`))return;
+      // Merge
+      db.pacientes={...db.pacientes,...data.pacientes};
+      db.historias={...db.historias,...data.historias};
+      if(data.imagenes)db.imagenes={...db.imagenes,...data.imagenes};
+      saveDB(db);renderPatientList();
+      showToast('✅ Respaldo importado','success');
+    }catch(err){showToast('Error al leer el archivo','error');}
+  };
+  reader.readAsText(file);
+  input.value='';
+}
+
+function borrarTodo(){
+  localStorage.removeItem('hc_domiciliaria_v2');
+  db={pacientes:{},historias:{},imagenes:{}};
+  currentPid=null;
+  renderPatientList();
+  goTab('tabPacientes');
+  showToast('Todos los datos eliminados');
+}
+
+// Patch goTab to init image tab and storage info
+const _goTab=goTab;
+goTab=function(id){
+  _goTab(id);
+  if(id==='tabImagenes')initImageTab();
+  if(id==='tabConfig')updateStorageInfo();
+};
+</script>
+</body>
+</html>
