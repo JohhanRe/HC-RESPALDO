@@ -876,8 +876,16 @@ function guardarYExportar(){
 }
 
 // ── SPEECH RECOGNITION ──
+// ── SPEECH RECOGNITION ──
+// Estrategia: continuous=false + relanzamiento manual mientras el boton esté activo.
+// Esto elimina completamente el bug de palabras duplicadas que ocurre en Chrome Android
+// con continuous=true porque cada sesion breve entrega UN solo resultado final limpio.
+
+let micActive = false;   // true mientras el usuario tenga el boton presionado
+
 function stopAllMic(){
-  if(activeRec){try{activeRec.stop()}catch(e){}activeRec=null;}
+  micActive = false;
+  if(activeRec){try{activeRec.abort()}catch(e){}activeRec=null;}
   if(activeMicBtn){activeMicBtn.classList.remove('active');activeMicBtn=null;}
   activeFieldId=null;
   document.getElementById('voiceBar').classList.remove('active');
@@ -891,55 +899,108 @@ function toggleMic(fieldId,btn){
   startMic(fieldId,btn);
 }
 
-function startMic(fieldId,btn){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){showToast('Voz no disponible. Use Chrome.','error');return;}
-  const rec=new SR();
-  rec.lang='es-CO';rec.continuous=true;rec.interimResults=true;
-  const el=document.getElementById(fieldId);
-  let finalBuf='';
-
-  rec.onstart=()=>{
-    btn.classList.add('active');activeMicBtn=btn;activeRec=rec;activeFieldId=fieldId;
-    document.getElementById('voiceBar').classList.add('active');
-    document.getElementById('voiceBarText').textContent='Escuchando...';
-    document.getElementById('voiceBarField').textContent=fldLabel(fieldId);
-    if(el)el.classList.add('recording');
-    finalBuf='';
-  };
-
-  rec.onresult=ev=>{
-    let interim='';finalBuf='';
-    for(let i=0;i<ev.results.length;i++){
-      if(ev.results[i].isFinal)finalBuf+=ev.results[i][0].transcript+' ';
-      else interim+=ev.results[i][0].transcript;
+function dedup(text){
+  // Colapsa repeticiones contiguas de palabras o frases
+  // Ej: "diagnostico diagnostico reservado reservado" -> "diagnostico reservado"
+  if(!text) return text;
+  const tokens = text.trim().split(/\s+/);
+  const out = [];
+  let i = 0;
+  while(i < tokens.length){
+    let found = false;
+    for(let len = Math.min(8, Math.floor((tokens.length - i) / 2)); len >= 1; len--){
+      const block = tokens.slice(i, i + len).join(' ');
+      const next  = tokens.slice(i + len, i + len * 2).join(' ');
+      if(block === next){
+        out.push(...tokens.slice(i, i + len));
+        let j = i + len;
+        while(j + len <= tokens.length && tokens.slice(j, j + len).join(' ') === block) j += len;
+        i = j; found = true; break;
+      }
     }
-    document.getElementById('voiceBarText').textContent='🎤 '+(interim||finalBuf||'...');
-    if(fieldId==='vitalesVoz'){processVitals(finalBuf+interim);return;}
-    if(fieldId==='f_diag_voz')return;
-    if(el){
-      const base=el.getAttribute('data-base')??el.value;
-      if(!el.getAttribute('data-base'))el.setAttribute('data-base',el.value);
-      const sep=(base&&!base.endsWith(' ')&&!base.endsWith('\n')&&finalBuf+interim)?' ':'';
-      el.value=base+sep+finalBuf+interim;
-    }
-  };
+    if(!found){ out.push(tokens[i]); i++; }
+  }
+  return out.join(' ');
+}
 
-  rec.onend=()=>{
-    if(el){el.classList.remove('recording');el.removeAttribute('data-base');}
-    if(fieldId==='f_diag_voz'&&finalBuf)processDiagVoice(finalBuf);
-    if(activeMicBtn===btn){activeMicBtn=null;activeRec=null;activeFieldId=null;}
-    document.getElementById('voiceBar').classList.remove('active');
-    document.getElementById('globalMicBtn').classList.remove('active');
-    btn.classList.remove('active');
-  };
+function startMic(fieldId, btn){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ showToast('Voz no disponible. Use Chrome.','error'); return; }
 
-  rec.onerror=e=>{
-    if(e.error!=='no-speech')showToast('Error mic: '+e.error,'error');
-    stopAllMic();if(el)el.classList.remove('recording');
-  };
+  const el = document.getElementById(fieldId);
+  const baseText = el ? el.value : '';   // texto previo, capturado UNA vez
+  let sessionText = '';                   // acumula solo lo dictado ahora
+  const seenFragments = new Set();        // evita fragmentos duplicados exactos
 
-  rec.start();
+  btn.classList.add('active');
+  activeMicBtn = btn;
+  activeFieldId = fieldId;
+  if(el) el.classList.add('recording');
+  document.getElementById('voiceBar').classList.add('active');
+  document.getElementById('voiceBarText').textContent = 'Escuchando...';
+  document.getElementById('voiceBarField').textContent = fldLabel(fieldId);
+
+  function launchSession(){
+    if(activeMicBtn !== btn) return;   // el usuario ya detuvo
+
+    const rec = new SR();
+    // continuous=false + interimResults=false = una frase por sesion, sin parciales
+    // Es la configuracion con menos repeticiones en Android Chrome
+    rec.lang = 'es-CO';
+    rec.continuous = false;
+    rec.interimResults = false;
+    activeRec = rec;
+
+    rec.onresult = ev => {
+      for(let i = ev.resultIndex; i < ev.results.length; i++){
+        if(!ev.results[i].isFinal) continue;
+        const raw = ev.results[i][0].transcript.trim();
+        if(!raw || seenFragments.has(raw)) continue;
+        seenFragments.add(raw);
+        sessionText += raw + ' ';
+      }
+      const clean = dedup(sessionText.trim());
+      document.getElementById('voiceBarText').textContent = '\ud83c\udfa4 ' + (clean || '...');
+
+      if(fieldId === 'vitalesVoz'){ processVitals(clean); return; }
+      if(fieldId === 'f_diag_voz'){ return; }
+
+      if(el){
+        const sep = (baseText && !baseText.endsWith(' ') && !baseText.endsWith('\n') && clean) ? ' ' : '';
+        el.value = baseText + sep + clean;
+      }
+    };
+
+    rec.onend = () => {
+      if(activeMicBtn === btn){
+        // Boton aun activo: relanzar para escuchar la siguiente frase
+        setTimeout(launchSession, 100);
+      } else {
+        // Usuario detuvo el microfono
+        const clean = dedup(sessionText.trim());
+        if(el) el.classList.remove('recording');
+        if(fieldId === 'f_diag_voz' && clean) processDiagVoice(clean);
+        activeMicBtn = null; activeRec = null; activeFieldId = null;
+        document.getElementById('voiceBar').classList.remove('active');
+        document.getElementById('globalMicBtn').classList.remove('active');
+        btn.classList.remove('active');
+      }
+    };
+
+    rec.onerror = e => {
+      if(e.error === 'no-speech'){
+        if(activeMicBtn === btn) setTimeout(launchSession, 100);
+      } else {
+        showToast('Error mic: ' + e.error, 'error');
+        stopAllMic();
+        if(el) el.classList.remove('recording');
+      }
+    };
+
+    try{ rec.start(); } catch(err){}
+  }
+
+  launchSession();
 }
 
 function processVitals(text){
